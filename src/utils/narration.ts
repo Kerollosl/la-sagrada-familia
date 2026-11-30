@@ -51,6 +51,13 @@ export function getNarrationCue(rawYear: number): NarrationCue {
 
 export const useBrowserNarration = import.meta.env?.MODE === 'site';
 
+const hasBrowserSpeech = (): boolean =>
+  typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+
+// The static site build (and the Claude artifact) has no /api/tts server, so it narrates with the browser's own voice.
+// Where the browser has no speech synthesis either, the Narrate control is hidden.
+export const narrationAvailable = !useBrowserNarration || hasBrowserSpeech();
+
 export class NarrationSpeaker {
   private lastSpokenId: string | null = null;
   private enabled = false;
@@ -60,6 +67,7 @@ export class NarrationSpeaker {
   private activeAbort: AbortController | null = null;
   private audioDataCache = new Map<string, string>();
   private onStatusChange?: (status: NarrationStatusUpdate) => void;
+  private serverTtsMissing = false; // set when /api/tts is unreachable; later cues go straight to browser speech
 
   constructor(onStatusChange?: (status: NarrationStatusUpdate) => void) {
     this.onStatusChange = onStatusChange;
@@ -129,7 +137,7 @@ export class NarrationSpeaker {
     if (!this.enabled) return;
     this.cleanupPlayback();
 
-    if (useBrowserNarration) {
+    if (useBrowserNarration || (this.serverTtsMissing && hasBrowserSpeech())) {
       this.playBrowserNarration(text);
       return;
     }
@@ -161,6 +169,14 @@ export class NarrationSpeaker {
 
       if (!this.enabled || abort.signal.aborted) return;
 
+      if ((response.status === 404 || response.status === 405) && hasBrowserSpeech()) {
+        // served without the Express server (a static host): degrade to browser speech
+        this.serverTtsMissing = true;
+        this.activeAbort = null;
+        this.playBrowserNarration(text);
+        return;
+      }
+
       if (!response.ok || !payload.audioBase64) {
         this.emitStatus(
           false,
@@ -176,6 +192,13 @@ export class NarrationSpeaker {
       this.playDataUrl(dataUrl, text);
     } catch (err) {
       if (abort.signal.aborted || !this.enabled) return;
+      if (err instanceof TypeError && hasBrowserSpeech()) {
+        // network failure: no server to talk to, so use browser speech
+        this.serverTtsMissing = true;
+        this.activeAbort = null;
+        this.playBrowserNarration(text);
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Unable to reach Google AI voice service.';
       this.emitStatus(false, false, text, msg);
     }

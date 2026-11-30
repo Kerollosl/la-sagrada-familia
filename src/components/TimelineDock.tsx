@@ -22,10 +22,9 @@ import {
   MAX_YEAR,
   MIN_YEAR,
 } from '../data/timeline';
-import { GeminiVoiceName, useBrowserNarration } from '../utils/narration';
+import { GeminiVoiceName, narrationAvailable, useBrowserNarration } from '../utils/narration';
 import { resolveTimeOfDayPreset, TimeOfDayPreset } from '../utils/timeOfDay';
 import { WeatherMode } from '../utils/atmosphereParticles';
-
 interface TimelineDockProps {
   year: number;
   isPlaying: boolean;
@@ -241,6 +240,7 @@ export function TimelineDock({
                 <span className="hidden sm:inline">Labels</span>
               </button>
 
+              {narrationAvailable && (
               <button
                 type="button"
                 onClick={onToggleNarration}
@@ -259,6 +259,7 @@ export function TimelineDock({
                 )}
                 <span>Narrate</span>
               </button>
+              )}
 
               <button
                 type="button"

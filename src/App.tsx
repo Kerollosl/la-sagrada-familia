@@ -18,6 +18,7 @@ import {
   GeminiVoiceName,
   getNarrationCue,
   NarrationSpeaker,
+  narrationAvailable,
 } from './utils/narration';
 import {
   resolveTimeOfDayPreset,
@@ -316,7 +317,7 @@ export default function App() {
         setDockCollapsed((c) => !c);
       } else if (e.key === 'r' || e.key === 'R') {
         handleResetView();
-      } else if (e.key === 'n' || e.key === 'N') {
+      } else if ((e.key === 'n' || e.key === 'N') && narrationAvailable) {
         handleToggleNarration();
       } else if (e.key === 'f' || e.key === 'F') {
         handleToggleFocusMode();
