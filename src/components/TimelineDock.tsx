@@ -22,7 +22,7 @@ import {
   MAX_YEAR,
   MIN_YEAR,
 } from '../data/timeline';
-import { GeminiVoiceName } from '../utils/narration';
+import { GeminiVoiceName, useBrowserNarration } from '../utils/narration';
 import { resolveTimeOfDayPreset, TimeOfDayPreset } from '../utils/timeOfDay';
 import { WeatherMode } from '../utils/atmosphereParticles';
 
@@ -245,7 +245,7 @@ export function TimelineDock({
                 type="button"
                 onClick={onToggleNarration}
                 aria-pressed={narrationEnabled}
-                aria-label={narrationEnabled ? 'Mute AI voice narration' : 'Enable AI voice narration'}
+                aria-label={narrationEnabled ? 'Turn off narration' : 'Turn on narration'}
                 className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#e0a458] ${
                   narrationEnabled
                     ? 'bg-[#e0a458]/20 border-[#e0a458]/60 text-[#f6cf92]'
@@ -398,23 +398,25 @@ export function TimelineDock({
                 <span>Birds</span>
               </button>
 
-              <div className="flex items-center gap-1.5">
-                <label htmlFor="ai-voice-select" className="text-[11px] font-medium text-[#a79f91] whitespace-nowrap">
-                  AI Voice
-                </label>
-                <select
-                  id="ai-voice-select"
-                  value={voiceName}
-                  onChange={(e) => onVoiceChange(e.target.value as GeminiVoiceName)}
-                  className="px-2 py-1 rounded-md bg-[#1f242c] border border-white/12 text-xs text-[#f7f3eb] focus-visible:outline-2 focus-visible:outline-[#e0a458]"
-                >
-                  {VOICE_OPTIONS.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {!useBrowserNarration && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="ai-voice-select" className="text-[11px] font-medium text-[#a79f91] whitespace-nowrap">
+                    AI Voice
+                  </label>
+                  <select
+                    id="ai-voice-select"
+                    value={voiceName}
+                    onChange={(e) => onVoiceChange(e.target.value as GeminiVoiceName)}
+                    className="px-2 py-1 rounded-md bg-[#1f242c] border border-white/12 text-xs text-[#f7f3eb] focus-visible:outline-2 focus-visible:outline-[#e0a458]"
+                  >
+                    {VOICE_OPTIONS.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </div>
 

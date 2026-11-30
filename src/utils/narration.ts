@@ -49,10 +49,13 @@ export function getNarrationCue(rawYear: number): NarrationCue {
   };
 }
 
+export const useBrowserNarration = import.meta.env?.MODE === 'site';
+
 export class NarrationSpeaker {
   private lastSpokenId: string | null = null;
   private enabled = false;
   private voiceName: GeminiVoiceName = 'Charon';
+  private activeSpeech: SpeechSynthesisUtterance | null = null;
   private activeAudio: HTMLAudioElement | null = null;
   private activeAbort: AbortController | null = null;
   private audioDataCache = new Map<string, string>();
@@ -107,6 +110,10 @@ export class NarrationSpeaker {
   }
 
   private cleanupPlayback(): void {
+    if (this.activeSpeech) {
+      this.activeSpeech = null;
+      window.speechSynthesis.cancel();
+    }
     if (this.activeAbort) {
       this.activeAbort.abort();
       this.activeAbort = null;
@@ -121,6 +128,11 @@ export class NarrationSpeaker {
   private async synthesizeAndPlay(text: string): Promise<void> {
     if (!this.enabled) return;
     this.cleanupPlayback();
+
+    if (useBrowserNarration) {
+      this.playBrowserNarration(text);
+      return;
+    }
 
     const cacheKey = `${this.voiceName}::${text}`;
     const cachedUrl = this.audioDataCache.get(cacheKey);
@@ -167,6 +179,26 @@ export class NarrationSpeaker {
       const msg = err instanceof Error ? err.message : 'Unable to reach Google AI voice service.';
       this.emitStatus(false, false, text, msg);
     }
+  }
+
+  private playBrowserNarration(text: string): void {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      this.emitStatus(false, false, text, null);
+      return;
+    }
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = 'en';
+    this.activeSpeech = speech;
+    const finish = () => {
+      if (this.activeSpeech !== speech) return;
+      this.activeSpeech = null;
+      this.emitStatus(false, false, text, null);
+    };
+    speech.onend = finish;
+    speech.onerror = finish;
+    this.emitStatus(true, false, text, null);
+    window.speechSynthesis.speak(speech);
   }
 
   private playDataUrl(dataUrl: string, caption: string): void {
